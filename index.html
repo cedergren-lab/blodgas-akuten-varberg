@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blodgastolkning – Träningsapp</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', 'Consolas', 'Courier New', monospace;
+            background: #ffffff;
+            color: #000000;
+            min-height: 100vh;
+            padding: 1rem;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .container {
+            max-width: 480px;
+            margin: 0 auto;
+        }
+
+        .receipt {
+            background: #fff;
+            padding: 1rem 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .receipt-header {
+            text-align: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .receipt-title {
+            font-size: 16px;
+            font-weight: bold;
+            letter-spacing: 0.05em;
+        }
+
+        .receipt-meta {
+            margin-top: 0.5rem;
+            font-size: 12px;
+        }
+
+        .receipt-meta-row {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .separator-double {
+            border: none;
+            border-top: 1px solid #000;
+            margin: 0.5rem 0 0.25rem 0;
+        }
+
+        .separator-double::after {
+            content: '';
+            display: block;
+            border-top: 1px solid #000;
+            margin-top: 2px;
+        }
+
+        .separator-dotted {
+            border: none;
+            border-top: 1px dotted #000;
+            margin: 0.4rem 0;
+        }
+
+        .section-title {
+            font-weight: bold;
+            margin: 0.5rem 0 0.25rem 0;
+            font-size: 12px;
+        }
+
+        .id-section {
+            font-size: 11px;
+        }
+
+        .id-row {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .values-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .values-table td {
+            padding: 1px 0;
+            vertical-align: baseline;
+        }
+
+        .col-arrow {
+            width: 14px;
+            font-weight: bold;
+        }
+
+        .col-label {
+            width: 110px;
+        }
+
+        .col-value {
+            width: 55px;
+            text-align: right;
+            font-weight: bold;
+        }
+
+        .col-unit {
+            width: 55px;
+            padding-left: 4px;
+        }
+
+        .col-range {
+            text-align: right;
+            font-size: 11px;
+        }
+
+        .arrow-high {
+            color: #000;
+        }
+
+        .arrow-low {
+            color: #000;
+        }
+
+        .notes-section {
+            font-size: 10px;
+            margin-top: 0.5rem;
+            padding-top: 0.4rem;
+            border-top: 1px dotted #000;
+        }
+
+        .notes-title {
+            font-weight: bold;
+            margin-bottom: 0.2rem;
+        }
+
+        .notes-row {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .notes-row span:first-child {
+            min-width: 20px;
+        }
+
+        .receipt-footer {
+            text-align: center;
+            font-size: 10px;
+            margin-top: 0.75rem;
+            padding-top: 0.5rem;
+            border-top: 1px dotted #000;
+        }
+
+        /* Answer section */
+        .answer-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .section-label {
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.75rem;
+        }
+
+        .answer-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.4rem;
+        }
+
+        @media (max-width: 480px) {
+            .answer-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .answer-btn {
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: normal;
+            padding: 0.6rem 0.4rem;
+            border: 1px solid #000;
+            border-radius: 0;
+            background: #fff;
+            color: #000;
+            cursor: pointer;
+            transition: background 0.1s ease;
+            text-align: center;
+        }
+
+        .answer-btn:hover:not(:disabled) {
+            background: #f0f0f0;
+        }
+
+        .answer-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .answer-btn.correct {
+            background: #d4edda;
+            border-color: #28a745;
+        }
+
+        .answer-btn.incorrect {
+            background: #f8d7da;
+            border-color: #dc3545;
+        }
+
+        .answer-btn.show-correct {
+            background: #d4edda;
+            border-color: #28a745;
+        }
+
+        /* Feedback */
+        .feedback {
+            border: 1px solid #000;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            display: none;
+            background: #fff;
+        }
+
+        .feedback.visible {
+            display: block;
+        }
+
+        .feedback-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px dotted #000;
+        }
+
+        .feedback-icon {
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .feedback-result {
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .feedback.correct .feedback-result {
+            color: #28a745;
+        }
+
+        .feedback.incorrect .feedback-result {
+            color: #dc3545;
+        }
+
+        .diagnosis {
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 0.75rem;
+        }
+
+        .explanation {
+            font-size: 12px;
+            margin-bottom: 1rem;
+        }
+
+        .explanation p {
+            margin-bottom: 0.5rem;
+        }
+
+        .causes-section {
+            background: #f8f8f8;
+            padding: 0.6rem;
+            border: 1px solid #ddd;
+        }
+
+        .causes-title {
+            font-size: 10px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.3rem;
+        }
+
+        .causes-list {
+            font-size: 11px;
+        }
+
+        .new-case-btn {
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: bold;
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #000;
+            background: #000;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .new-case-btn:hover {
+            background: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="receipt">
+            <div class="receipt-header">
+                <div class="receipt-title">BLODGAS CGN 900</div>
+                <div class="receipt-meta">
+                    <div class="receipt-meta-row">
+                        <span>PATIENTRAPPORT</span>
+                        <span id="sample-type">Venös - S 250 µl</span>
+                    </div>
+                    <div class="receipt-meta-row">
+                        <span id="timestamp">12:34</span>
+                        <span>Prov #</span>
+                        <span id="prov-nr">123456</span>
+                        <span id="date">2026-01-21</span>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="separator-double">
+
+            <div class="id-section">
+                <div class="section-title">Identifieringar</div>
+                <div class="id-row"><span>Patient ID</span><span id="patient-id">--------</span></div>
+                <div class="id-row"><span>Förnamn</span><span></span></div>
+                <div class="id-row"><span>Efternamn</span><span></span></div>
+                <div class="id-row"><span>Provtyp</span><span></span></div>
+                <div class="id-row"><span>Avd (Pat)</span><span id="avd">Akutmottagningen</span></div>
+                <div class="id-row"><span>FO₂(I)</span><span>21,0 %</span></div>
+                <div class="id-row"><span>Användare</span><span id="user">LCN</span></div>
+            </div>
+
+            <hr class="separator-dotted">
+
+            <table class="values-table">
+                <tr>
+                    <td class="col-arrow"></td>
+                    <td class="col-label">Baro.</td>
+                    <td class="col-value">101,0</td>
+                    <td class="col-unit">&nbsp;kPa</td>
+                    <td class="col-range"></td>
+                </tr>
+            </table>
+
+            <div class="section-title">Blodgasvärden</div>
+            <table class="values-table">
+                <tr>
+                    <td class="col-arrow" id="ph-arrow"></td>
+                    <td class="col-label">pH</td>
+                    <td class="col-value" id="ph-value">7,400</td>
+                    <td class="col-unit"></td>
+                    <td class="col-range">[ - ]</td>
+                </tr>
+                <tr>
+                    <td class="col-arrow" id="pco2-arrow"></td>
+                    <td class="col-label">pCO₂</td>
+                    <td class="col-value" id="pco2-value">5,30</td>
+                    <td class="col-unit">&nbsp;kPa</td>
+                    <td class="col-range">[ - ]</td>
+                </tr>
+            </table>
+
+            <div class="section-title">Elektrolytvärden</div>
+            <table class="values-table">
+                <tr>
+                    <td class="col-arrow" id="na-arrow"></td>
+                    <td class="col-label">cNa⁺</td>
+                    <td class="col-value" id="na-value">141,0</td>
+                    <td class="col-unit">&nbsp;mmol/L</td>
+                    <td class="col-range">[ 137,0 - 145,0 ]</td>
+                </tr>
+                <tr>
+                    <td class="col-arrow" id="k-arrow"></td>
+                    <td class="col-label">cK⁺</td>
+                    <td class="col-value" id="k-value">4,10</td>
+                    <td class="col-unit">&nbsp;mmol/L</td>
+                    <td class="col-range">[ 3,50 - 4,70 ]</td>
+                </tr>
+                <tr>
+                    <td class="col-arrow" id="ca-arrow"></td>
+                    <td class="col-label">cCa²⁺</td>
+                    <td class="col-value" id="ca-value">1,20</td>
+                    <td class="col-unit">&nbsp;mmol/L</td>
+                    <td class="col-range">[ 1,15 - 1,33 ]</td>
+                </tr>
+                <tr>
+                    <td class="col-arrow"></td>
+                    <td class="col-label">cCa²⁺(7.4)<sub>c</sub></td>
+                    <td class="col-value" id="ca74-value">1,18</td>
+                    <td class="col-unit">&nbsp;mmol/L</td>
+                    <td class="col-range"></td>
+                </tr>
+                <tr>
+                    <td class="col-arrow" id="cl-arrow"></td>
+                    <td class="col-label">cCl⁻</td>
+                    <td class="col-value" id="cl-value">104,0</td>
+                    <td class="col-unit">&nbsp;mmol/L</td>
+                    <td class="col-range">[ 100,0 - 110,0 ]</td>
+                </tr>
+                <tr>
+                    <td class="col-arrow"></td>
+                    <td class="col-label">AnionGap,K⁺<sub>c</sub></td>
+                    <td class="col-value" id="ag-value">10,0</td>
+                    <td class="col-unit">&nbsp;mmol/L</td>
+                    <td class="col-range"></td>
+                </tr>
+            </table>
+
+            <div class="section-title">Metabolitvärden</div>
+            <table class="values-table">
+                <tr>
+                    <td class="col-arrow" id="glu-arrow"></td>
+                    <td class="col-label">cGlu</td>
+                    <td class="col-value" id="glu-value">5,60</td>
+                    <td class="col-unit">&nbsp;mmol/L</td>
+                    <td class="col-range">[ 4,20 - 6,30 ]</td>
+                </tr>
+                <tr>
+                    <td class="col-arrow" id="lac-arrow"></td>
+                    <td class="col-label">cLac</td>
+                    <td class="col-value" id="lac-value">1,10</td>
+                    <td class="col-unit">&nbsp;mmol/L</td>
+                    <td class="col-range">[ 0,50 - 2,50 ]</td>
+                </tr>
+                <tr>
+                    <td class="col-arrow"></td>
+                    <td class="col-label">cCrea</td>
+                    <td class="col-value" id="crea-value">85</td>
+                    <td class="col-unit">&nbsp;µmol/L</td>
+                    <td class="col-range"></td>
+                </tr>
+            </table>
+
+            <div class="section-title">Oximetervärden</div>
+            <table class="values-table">
+                <tr>
+                    <td class="col-arrow"></td>
+                    <td class="col-label">ctHb</td>
+                    <td class="col-value" id="hb-value">140</td>
+                    <td class="col-unit">&nbsp;g/L</td>
+                    <td class="col-range">[ - ]</td>
+                </tr>
+                <tr>
+                    <td class="col-arrow"></td>
+                    <td class="col-label">Hct<sub>c</sub></td>
+                    <td class="col-value" id="hct-value">42,0</td>
+                    <td class="col-unit">&nbsp;%</td>
+                    <td class="col-range"></td>
+                </tr>
+                <tr>
+                    <td class="col-arrow" id="methb-arrow"></td>
+                    <td class="col-label">FMetHb</td>
+                    <td class="col-value" id="methb-value">0,7</td>
+                    <td class="col-unit">&nbsp;%</td>
+                    <td class="col-range">[ 0,0 - 1,5 ]</td>
+                </tr>
+                <tr>
+                    <td class="col-arrow" id="cohb-arrow"></td>
+                    <td class="col-label">FCOHb</td>
+                    <td class="col-value" id="cohb-value">1,0</td>
+                    <td class="col-unit">&nbsp;%</td>
+                    <td class="col-range">[ 0,5 - 1,5 ]</td>
+                </tr>
+            </table>
+
+            <div class="section-title">Beräknade Värden</div>
+            <table class="values-table">
+                <tr>
+                    <td class="col-arrow" id="be-arrow"></td>
+                    <td class="col-label">ABE<sub>c</sub></td>
+                    <td class="col-value" id="be-value">0,0</td>
+                    <td class="col-unit">&nbsp;mmol/L</td>
+                    <td class="col-range">[ - ]</td>
+                </tr>
+                <tr>
+                    <td class="col-arrow" id="hco3st-arrow"></td>
+                    <td class="col-label">cHCO₃⁻(P,st)<sub>c</sub></td>
+                    <td class="col-value" id="hco3st-value">24,0</td>
+                    <td class="col-unit">&nbsp;mmol/L</td>
+                    <td class="col-range">[ 22,0 - 27,0 ]</td>
+                </tr>
+                <tr>
+                    <td class="col-arrow" id="hco3-arrow"></td>
+                    <td class="col-label">cHCO₃⁻(P)<sub>c</sub></td>
+                    <td class="col-value" id="hco3-value">24,0</td>
+                    <td class="col-unit">&nbsp;mmol/L</td>
+                    <td class="col-range">[ 22,0 - 26,0 ]</td>
+                </tr>
+            </table>
+
+            <div class="notes-section">
+                <div class="notes-title">Anteckningar</div>
+                <div class="notes-row"><span>↑</span><span>Värde(n) över referensområdet</span></div>
+                <div class="notes-row"><span>↓</span><span>Värde(n) under referensområdet</span></div>
+                <div class="notes-row"><span><sub>c</sub></span><span>Beräknade värde(n)</span></div>
+            </div>
+
+            <div class="receipt-footer">© Cedergren Designs</div>
+        </div>
+
+        <div class="answer-section">
+            <div class="section-label">Välj din tolkning</div>
+            <div class="answer-grid" id="answer-grid">
+                <button class="answer-btn" data-answer="normal">Normal</button>
+                <button class="answer-btn" data-answer="resp-acid">Resp. acidos</button>
+                <button class="answer-btn" data-answer="resp-acid-comp">Resp. acidos + komp.</button>
+                <button class="answer-btn" data-answer="resp-alk">Resp. alkalos</button>
+                <button class="answer-btn" data-answer="resp-alk-comp">Resp. alkalos + komp.</button>
+                <button class="answer-btn" data-answer="met-acid">Met. acidos</button>
+                <button class="answer-btn" data-answer="met-acid-comp">Met. acidos + komp.</button>
+                <button class="answer-btn" data-answer="met-alk">Met. alkalos</button>
+                <button class="answer-btn" data-answer="met-alk-comp">Met. alkalos + komp.</button>
+            </div>
+        </div>
+
+        <div class="feedback" id="feedback">
+            <div class="feedback-header">
+                <span class="feedback-icon" id="feedback-icon">✓</span>
+                <span class="feedback-result" id="feedback-result">Rätt svar!</span>
+            </div>
+            <div class="diagnosis" id="diagnosis"></div>
+            <div class="explanation" id="explanation"></div>
+            <div class="causes-section">
+                <div class="causes-title">Möjliga orsaker</div>
+                <div class="causes-list" id="causes"></div>
+            </div>
+        </div>
+
+        <button class="new-case-btn" id="new-case-btn">Nytt fall</button>
+    </div>
+
+    <script>
+        // Configuration for sample types (easily extensible)
+        const sampleTypes = {
+            venous: {
+                name: 'Venös - S 250 µl',
+                // Venous reference ranges (slightly different from arterial)
+                phRange: { low: 7.31, high: 7.41 },
+                pco2Range: { low: 5.5, high: 6.8 },  // Higher in venous
+                normalPh: { min: 7.33, max: 7.39 },
+                normalPco2: { min: 5.6, max: 6.4 }
+            },
+            arterial: {
+                name: 'Arteriell - S 250 µl',
+                phRange: { low: 7.35, high: 7.45 },
+                pco2Range: { low: 4.7, high: 6.0 },
+                normalPh: { min: 7.37, max: 7.43 },
+                normalPco2: { min: 4.8, max: 5.8 }
+            }
+        };
+
+        // Current sample type
+        const currentSampleType = 'venous';
+        const sampleConfig = sampleTypes[currentSampleType];
+
+        const caseTypes = {
+            'normal': {
+                name: 'Normal blodgas',
+                explanation: '<p>Alla värden ligger inom normalintervallen för venös blodgas. pH, pCO₂ och HCO₃⁻ är i balans.</p><p>Syra-basbalansen upprätthålls genom samspelet mellan lungorna (reglerar CO₂) och njurarna (reglerar HCO₃⁻).</p>',
+                causes: 'Frisk individ med normal lungfunktion och metabolism.'
+            },
+            'resp-acid': {
+                name: 'Respiratorisk acidos (okompenserad)',
+                explanation: '<p>pH är sänkt och pCO₂ är förhöjt. HCO₃⁻ är normalt eller endast lätt förhöjt – njurarna har ännu inte hunnit kompensera.</p><p>Orsaken är hypoventilation som leder till CO₂-retention. Enligt Henderson-Hasselbalch sänker ökat pCO₂ pH-värdet.</p>',
+                causes: 'KOL-exacerbation, svår astma, lungödem, opioidöverdos, neuromuskulär sjukdom (Guillain-Barré), fetma-hypoventilationssyndrom, CNS-depression.'
+            },
+            'resp-acid-comp': {
+                name: 'Respiratorisk acidos med metabol kompensation',
+                explanation: '<p>pCO₂ är förhöjt som tecken på kronisk hypoventilation. HCO₃⁻ är kompensatoriskt förhöjt för att buffra acidosen.</p><p>pH kan vara lätt sänkt eller normaliserat. Njurarna ökar bikarbonatreabsorptionen över dagar till veckor.</p>',
+                causes: 'Kronisk KOL, kronisk restriktiv lungsjukdom, långvarig hypoventilation, kronisk neuromuskulär svaghet, svår obstruktiv sömnapné.'
+            },
+            'resp-alk': {
+                name: 'Respiratorisk alkalos (okompenserad)',
+                explanation: '<p>pH är förhöjt och pCO₂ är sänkt. HCO₃⁻ är normalt – akut tillstånd utan renal kompensation.</p><p>Orsaken är hyperventilation som "vädrar ur" CO₂. Minskat pCO₂ höjer pH enligt Henderson-Hasselbalch.</p>',
+                causes: 'Ångest/panikattack, smärta, feber, sepsis (tidigt stadium), lungemboli, hypoxi, höghöjdsvistelse, salicylatförgiftning, graviditet, leversvikt.'
+            },
+            'resp-alk-comp': {
+                name: 'Respiratorisk alkalos med metabol kompensation',
+                explanation: '<p>pCO₂ är sänkt som tecken på kronisk hyperventilation. HCO₃⁻ är kompensatoriskt sänkt.</p><p>pH kan vara lätt förhöjt eller normaliserat. Njurarna minskar bikarbonatreabsorptionen – en process som tar 2–5 dagar.</p>',
+                causes: 'Kronisk höghöjdsvistelse, kronisk leversjukdom, kronisk hypoxi, graviditet (fysiologisk), kronisk hjärtsvikt med hyperventilation.'
+            },
+            'met-acid': {
+                name: 'Metabol acidos (okompenserad)',
+                explanation: '<p>pH är sänkt och HCO₃⁻ är lågt. pCO₂ är normalt – respiratorisk kompensation har ännu inte skett.</p><p>Orsaken är antingen ökad syraproduktion, minskad syrautsöndring eller förlust av bikarbonat. BE är negativt.</p>',
+                causes: 'Diabetisk ketoacidos (DKA), laktatacidos (sepsis, chock, metformin), njursvikt (uremi), diarré (förlust av HCO₃⁻), intoxikation (metanol, etylenglykol), RTA.'
+            },
+            'met-acid-comp': {
+                name: 'Metabol acidos med respiratorisk kompensation',
+                explanation: '<p>HCO₃⁻ är sänkt och pCO₂ är kompensatoriskt sänkt genom hyperventilation (Kussmaul-andning).</p><p>pH kan vara lätt sänkt eller normaliserat. Lungorna kompenserar snabbt (inom timmar) genom ökad ventilation.</p>',
+                causes: 'DKA under behandling, laktatacidos, kronisk njursvikt, svår diarré, intoxikationer med organiska syror.'
+            },
+            'met-alk': {
+                name: 'Metabol alkalos (okompenserad)',
+                explanation: '<p>pH är förhöjt och HCO₃⁻ är högt. pCO₂ är normalt – respiratorisk kompensation har inte påbörjats.</p><p>Orsaken är förlust av H⁺ eller tillförsel/retention av bikarbonat. BE är positivt.</p>',
+                causes: 'Kräkningar (förlust av HCl), nasogastrisk sug, diuretika (tiazider, loop), hypokalemi, hyperaldosteronism, överdosering av bikarbonat.'
+            },
+            'met-alk-comp': {
+                name: 'Metabol alkalos med respiratorisk kompensation',
+                explanation: '<p>HCO₃⁻ är förhöjt och pCO₂ är kompensatoriskt förhöjt genom hypoventilation.</p><p>pH kan vara lätt förhöjt eller normaliserat. Respiratorisk kompensation är dock begränsad – hypoventilation leder till hypoxi som stimulerar andningen.</p>',
+                causes: 'Kroniska kräkningar, långvarig diuretikabehandling, primär hyperaldosteronism (Conns syndrom), Cushings syndrom, svår hypokalemi.'
+            }
+        };
+
+        let currentCase = null;
+        let answered = false;
+
+        function randomInRange(min, max) {
+            return min + Math.random() * (max - min);
+        }
+
+        function calculatePH(hco3, pco2) {
+            return 6.1 + Math.log10(hco3 / (0.23 * pco2));
+        }
+
+        function generateCase() {
+            const types = Object.keys(caseTypes);
+            const type = types[Math.floor(Math.random() * types.length)];
+
+            let ph, pco2, hco3, be;
+
+            // Base electrolytes and metabolites (normal ranges)
+            let na = randomInRange(138, 144);
+            let k = randomInRange(3.6, 4.5);
+            let ca = randomInRange(1.16, 1.30);
+            let cl = randomInRange(101, 108);
+            let glu = randomInRange(4.5, 6.0);
+            let lac = randomInRange(0.6, 1.8);
+            let crea = randomInRange(60, 110);
+            let hb = randomInRange(125, 160);
+            let methb = randomInRange(0.3, 1.2);
+            let cohb = randomInRange(0.6, 1.3);
+
+            // Generate acid-base values based on type
+            switch (type) {
+                case 'normal':
+                    ph = randomInRange(sampleConfig.normalPh.min, sampleConfig.normalPh.max);
+                    pco2 = randomInRange(sampleConfig.normalPco2.min, sampleConfig.normalPco2.max);
+                    hco3 = randomInRange(23, 25);
+                    be = randomInRange(-1, 1);
+                    break;
+
+                case 'resp-acid':
+                    pco2 = randomInRange(8.0, 11.0);
+                    hco3 = randomInRange(23, 27);
+                    ph = calculatePH(hco3, pco2);
+                    be = randomInRange(-1, 3);
+                    break;
+
+                case 'resp-acid-comp':
+                    // Kompenserad: pH nära men under normalgränsen (7.31-7.34 för venös)
+                    pco2 = randomInRange(8.0, 10.5);
+                    hco3 = randomInRange(30, 38);
+                    ph = calculatePH(hco3, pco2);
+                    // Säkerställ att pH hamnar i kompenserat intervall (nära men under normal)
+                    while (ph < 7.28 || ph > 7.33) {
+                        if (ph < 7.28) hco3 += 1;
+                        if (ph > 7.33) hco3 -= 1;
+                        ph = calculatePH(hco3, pco2);
+                    }
+                    be = randomInRange(4, 10);
+                    break;
+
+                case 'resp-alk':
+                    pco2 = randomInRange(3.0, 4.5);
+                    hco3 = randomInRange(21, 25);
+                    ph = calculatePH(hco3, pco2);
+                    be = randomInRange(-2, 1);
+                    break;
+
+                case 'resp-alk-comp':
+                    // Kompenserad: pH nära men över normalgränsen (7.44-7.48 för venös)
+                    pco2 = randomInRange(3.2, 4.4);
+                    hco3 = randomInRange(15, 19);
+                    ph = calculatePH(hco3, pco2);
+                    // Säkerställ att pH hamnar i kompenserat intervall (nära men över normal)
+                    while (ph < 7.44 || ph > 7.48) {
+                        if (ph > 7.48) hco3 -= 0.5;
+                        if (ph < 7.44) hco3 += 0.5;
+                        ph = calculatePH(hco3, pco2);
+                    }
+                    be = randomInRange(-6, -3);
+                    break;
+
+                case 'met-acid':
+                    hco3 = randomInRange(12, 18);
+                    pco2 = randomInRange(sampleConfig.normalPco2.min, sampleConfig.normalPco2.max);
+                    ph = calculatePH(hco3, pco2);
+                    be = randomInRange(-12, -6);
+                    // Associated findings
+                    lac = randomInRange(2.5, 6.0);  // Often elevated
+                    glu = Math.random() > 0.5 ? randomInRange(15, 30) : glu;  // Sometimes DKA
+                    crea = Math.random() > 0.6 ? randomInRange(150, 350) : crea;  // Sometimes renal
+                    break;
+
+                case 'met-acid-comp':
+                    // Kompenserad: pH nära men under normalgränsen (7.28-7.33 för venös)
+                    hco3 = randomInRange(12, 18);
+                    pco2 = randomInRange(2.8, 4.2);
+                    ph = calculatePH(hco3, pco2);
+                    // Säkerställ att pH hamnar i kompenserat intervall
+                    while (ph < 7.28 || ph > 7.33) {
+                        if (ph < 7.28) pco2 -= 0.2;
+                        if (ph > 7.33) pco2 += 0.2;
+                        ph = calculatePH(hco3, pco2);
+                    }
+                    be = randomInRange(-12, -6);
+                    lac = randomInRange(2.0, 5.0);
+                    break;
+
+                case 'met-alk':
+                    hco3 = randomInRange(30, 38);
+                    pco2 = randomInRange(sampleConfig.normalPco2.min, sampleConfig.normalPco2.max);
+                    ph = calculatePH(hco3, pco2);
+                    be = randomInRange(6, 12);
+                    // Associated findings
+                    k = randomInRange(2.9, 3.4);  // Often hypokalemia
+                    cl = randomInRange(90, 98);   // Often hypochloremia
+                    break;
+
+                case 'met-alk-comp':
+                    // Kompenserad: pH nära men över normalgränsen (7.44-7.48 för venös)
+                    hco3 = randomInRange(32, 40);
+                    pco2 = randomInRange(6.5, 8.5);
+                    ph = calculatePH(hco3, pco2);
+                    // Säkerställ att pH hamnar i kompenserat intervall
+                    while (ph < 7.44 || ph > 7.48) {
+                        if (ph > 7.48) pco2 += 0.3;
+                        if (ph < 7.44) pco2 -= 0.3;
+                        ph = calculatePH(hco3, pco2);
+                    }
+                    be = randomInRange(8, 14);
+                    k = randomInRange(2.8, 3.3);
+                    cl = randomInRange(88, 96);
+                    break;
+            }
+
+            // Calculate derived values
+            const ag = na + k - cl - hco3;
+            const hct = hb * 0.3;
+            const ca74 = ca * Math.pow(10, 0.02 * (7.4 - ph));  // pH-corrected calcium
+            const hco3st = hco3;  // Simplified: standard bicarbonate ≈ actual at normal pCO2
+
+            return {
+                type: type,
+                values: {
+                    ph: Math.round(ph * 1000) / 1000,
+                    pco2: Math.round(pco2 * 100) / 100,
+                    hco3: Math.round(hco3 * 10) / 10,
+                    hco3st: Math.round(hco3st * 10) / 10,
+                    be: Math.round(be * 10) / 10,
+                    na: Math.round(na * 10) / 10,
+                    k: Math.round(k * 100) / 100,
+                    ca: Math.round(ca * 100) / 100,
+                    ca74: Math.round(ca74 * 100) / 100,
+                    cl: Math.round(cl * 10) / 10,
+                    ag: Math.round(ag * 10) / 10,
+                    glu: Math.round(glu * 100) / 100,
+                    lac: Math.round(lac * 100) / 100,
+                    crea: Math.round(crea),
+                    hb: Math.round(hb),
+                    hct: Math.round(hct * 10) / 10,
+                    methb: Math.round(methb * 10) / 10,
+                    cohb: Math.round(cohb * 10) / 10
+                }
+            };
+        }
+
+        function formatValue(val, decimals = 1) {
+            return val.toFixed(decimals).replace('.', ',');
+        }
+
+        function checkRange(val, low, high) {
+            if (val < low) return 'low';
+            if (val > high) return 'high';
+            return 'normal';
+        }
+
+        function setArrow(arrowId, rangeStatus) {
+            const el = document.getElementById(arrowId);
+            if (!el) return;
+            if (rangeStatus === 'high') {
+                el.textContent = '↑';
+                el.className = 'col-arrow arrow-high';
+            } else if (rangeStatus === 'low') {
+                el.textContent = '↓';
+                el.className = 'col-arrow arrow-low';
+            } else {
+                el.textContent = '';
+                el.className = 'col-arrow';
+            }
+        }
+
+        function displayCase(caseData) {
+            const v = caseData.values;
+
+            // Generate random metadata
+            const now = new Date();
+            document.getElementById('timestamp').textContent =
+                String(Math.floor(Math.random() * 24)).padStart(2, '0') + ':' +
+                String(Math.floor(Math.random() * 60)).padStart(2, '0');
+            document.getElementById('date').textContent =
+                now.getFullYear() + '-' +
+                String(now.getMonth() + 1).padStart(2, '0') + '-' +
+                String(now.getDate()).padStart(2, '0');
+            document.getElementById('patient-id').textContent =
+                String(Math.floor(Math.random() * 900000) + 100000);
+            document.getElementById('prov-nr').textContent =
+                String(Math.floor(Math.random() * 90000) + 10000);
+            document.getElementById('sample-type').textContent = sampleConfig.name;
+
+            // Blood gases (no arrows since no reference shown on receipt)
+            document.getElementById('ph-value').textContent = formatValue(v.ph, 3);
+            document.getElementById('pco2-value').textContent = formatValue(v.pco2, 2);
+
+            // Electrolytes
+            document.getElementById('na-value').textContent = formatValue(v.na, 1);
+            setArrow('na-arrow', checkRange(v.na, 137, 145));
+
+            document.getElementById('k-value').textContent = formatValue(v.k, 2);
+            setArrow('k-arrow', checkRange(v.k, 3.5, 4.7));
+
+            document.getElementById('ca-value').textContent = formatValue(v.ca, 2);
+            setArrow('ca-arrow', checkRange(v.ca, 1.15, 1.33));
+
+            document.getElementById('ca74-value').textContent = formatValue(v.ca74, 2);
+
+            document.getElementById('cl-value').textContent = formatValue(v.cl, 1);
+            setArrow('cl-arrow', checkRange(v.cl, 100, 110));
+
+            document.getElementById('ag-value').textContent = formatValue(v.ag, 1);
+
+            // Metabolites
+            document.getElementById('glu-value').textContent = formatValue(v.glu, 2);
+            setArrow('glu-arrow', checkRange(v.glu, 4.2, 6.3));
+
+            document.getElementById('lac-value').textContent = formatValue(v.lac, 2);
+            setArrow('lac-arrow', checkRange(v.lac, 0.5, 2.5));
+
+            document.getElementById('crea-value').textContent = v.crea;
+
+            // Oximetry
+            document.getElementById('hb-value').textContent = v.hb;
+            document.getElementById('hct-value').textContent = formatValue(v.hct, 1);
+
+            document.getElementById('methb-value').textContent = formatValue(v.methb, 1);
+            setArrow('methb-arrow', checkRange(v.methb, 0, 1.5));
+
+            document.getElementById('cohb-value').textContent = formatValue(v.cohb, 1);
+            setArrow('cohb-arrow', checkRange(v.cohb, 0.5, 1.5));
+
+            // Calculated values
+            document.getElementById('be-value').textContent = (v.be >= 0 ? '+' : '') + formatValue(v.be, 1);
+            setArrow('be-arrow', checkRange(v.be, -2, 2));
+
+            document.getElementById('hco3st-value').textContent = formatValue(v.hco3st, 1);
+            setArrow('hco3st-arrow', checkRange(v.hco3st, 22, 27));
+
+            document.getElementById('hco3-value').textContent = formatValue(v.hco3, 1);
+            setArrow('hco3-arrow', checkRange(v.hco3, 22, 26));
+        }
+
+        function handleAnswer(selectedAnswer) {
+            if (answered) return;
+            answered = true;
+
+            const buttons = document.querySelectorAll('.answer-btn');
+            const isCorrect = selectedAnswer === currentCase.type;
+
+            buttons.forEach(btn => {
+                btn.disabled = true;
+                if (btn.dataset.answer === selectedAnswer) {
+                    btn.classList.add(isCorrect ? 'correct' : 'incorrect');
+                }
+                if (btn.dataset.answer === currentCase.type && !isCorrect) {
+                    btn.classList.add('show-correct');
+                }
+            });
+
+            const feedback = document.getElementById('feedback');
+            const caseInfo = caseTypes[currentCase.type];
+
+            feedback.className = 'feedback visible ' + (isCorrect ? 'correct' : 'incorrect');
+            document.getElementById('feedback-icon').textContent = isCorrect ? '✓' : '✗';
+            document.getElementById('feedback-result').textContent = isCorrect ? 'Rätt svar!' : 'Fel svar';
+            document.getElementById('diagnosis').textContent = caseInfo.name;
+            document.getElementById('explanation').innerHTML = caseInfo.explanation;
+            document.getElementById('causes').textContent = caseInfo.causes;
+        }
+
+        function newCase() {
+            answered = false;
+            currentCase = generateCase();
+            displayCase(currentCase);
+
+            document.querySelectorAll('.answer-btn').forEach(btn => {
+                btn.disabled = false;
+                btn.classList.remove('correct', 'incorrect', 'show-correct');
+            });
+
+            document.getElementById('feedback').classList.remove('visible', 'correct', 'incorrect');
+        }
+
+        document.getElementById('answer-grid').addEventListener('click', (e) => {
+            if (e.target.classList.contains('answer-btn')) {
+                handleAnswer(e.target.dataset.answer);
+            }
+        });
+
+        document.getElementById('new-case-btn').addEventListener('click', newCase);
+
+        // Initialize
+        newCase();
+    </script>
+</body>
+</html>
